@@ -64,7 +64,7 @@ button:disabled,.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
 
   <section class="share">
     <h2>この画面を共有する</h2>
-    <p class="note">質問を入れたこの画面をリンクにして、相手に送ります。相手が書いた回答は相手のスマホに保存され、リンクを開き直しても消えません。</p>
+    <p class="note">質問と回答を入れたまま、この画面をリンクにして相手に送ります。書き足すとリンクも変わるので、送る直前に押してください。</p>
     <pre id="shareText"></pre>
     <div class="row">
       <a class="btn line" id="shareLine" href="#" target="_blank" rel="noopener">LINEで送る</a>
@@ -113,11 +113,14 @@ function shortId(str){let h=5381;for(const c of str)h=(h*33+c.codePointAt(0))>>>
 
 /* ---------- 画面の中身（状態）を用意する ---------- */
 // リンクを開き直しても、そのスマホで前に書いた回答と「返信済み」は消さずに続きから表示する。
+// ただし回答が入ったリンク（相手が回答を入れて返してきた画面）を開いたときは、リンクの回答を表示する。
 // 保存の名前は、リンクの質問ごとに分ける（別の質問のリンクとは混ざらない）。
 const fromLink = OB.isStateHash(location.hash) ? OB.decodeHash(location.hash) : null;
 const KEY = fromLink ? "ob-note-" + shortId(JSON.stringify(fromLink.qs.map((q) => q.t))) : "ob-note-mine";
 const saved = store.get(KEY);
-const base = saved || fromLink || { to: "", from: "", qs: [{ t: "", a: "" }] };
+const linkHasAnswers = !!fromLink && fromLink.qs.some((q) => q.a.trim());
+const base = linkHasAnswers ? { ...fromLink, sent: (saved && saved.sent) || {} }
+  : saved || fromLink || { to: "", from: "", qs: [{ t: "", a: "" }] };
 let st = {
   to: base.to || "", from: base.from || "",
   qs: (base.qs || []).map((q) => ({ t: q.t || "", a: q.a || "" })),
