@@ -89,22 +89,19 @@
     return /^#d[=-]/.test(hash || "");
   }
 
-  /** この画面を共有するリンクを作る。base は「ページを置いた場所の URL」。 */
+  /**
+   * この画面を共有するリンクを作る。base は「ページを置いた場所の URL」。
+   * 開くたびに回答はリセットされるので、リンクには質問と名前だけを入れる（回答は入れない）。
+   */
   function buildShareLink(base, state) {
     const clean = (base || "").trim().split("#")[0];
-    return `${clean}#d-${encodeState(state)}`;
+    const qsOnly = (state.qs || []).map((q) => ({ t: q.t, a: "" }));
+    return `${clean}#d-${encodeState({ ...state, qs: qsOnly })}`;
   }
 
-  /**
-   * リンクに添えて送る文。
-   * まだ回答がなければ「質問を送る」文、回答があれば「回答を入れた画面を返す」文にする。
-   */
+  /** リンクに添えて送る文（質問を送る文）。 */
   function buildShareMessage(state, link) {
     const qs = cleanQs(state.qs);
-    const answered = qs.filter((q) => q.a).length;
-    if (answered) {
-      return [`回答を入れた画面のリンクです（${qs.length}問中 ${answered}問に回答）。`, "", link].join("\n");
-    }
     const me = (state.from || "").trim();
     return [
       honor(state.to) || "（相手の名前）さん",
@@ -115,7 +112,7 @@
       "",
       "・各質問の下の回答欄に、一言ずつ入力していただければ十分です。答えやすい質問だけで大丈夫です",
       "・返信したい質問を選んで「LINEで返信」を押すと、質問と回答がセットで届きます",
-      "・途中で閉じても、同じスマホなら続きから書けます",
+      "・リンクを開くたびに回答欄は空になるので、書いたらその場で返信してください",
       "",
       "どうぞよろしくお願いいたします。",
     ].join("\n");
