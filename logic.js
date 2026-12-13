@@ -91,17 +91,23 @@
 
   /**
    * この画面を共有するリンクを作る。base は「ページを置いた場所の URL」。
-   * 回答は答える人のスマホに保存するので、リンクには質問と名前だけを入れる（回答は入れない）。
+   * 質問・回答・名前をすべて入れる（受け取った人には、同じ画面がそのまま開く）。
    */
   function buildShareLink(base, state) {
     const clean = (base || "").trim().split("#")[0];
-    const qsOnly = (state.qs || []).map((q) => ({ t: q.t, a: "" }));
-    return `${clean}#d-${encodeState({ ...state, qs: qsOnly })}`;
+    return `${clean}#d-${encodeState(state)}`;
   }
 
-  /** リンクに添えて送る文（質問を送る文）。 */
+  /**
+   * リンクに添えて送る文。
+   * まだ回答がなければ「質問を送る」文、回答があれば「回答を入れた画面を返す」文にする。
+   */
   function buildShareMessage(state, link) {
     const qs = cleanQs(state.qs);
+    const answered = qs.filter((q) => q.a).length;
+    if (answered) {
+      return [`回答を入れた画面のリンクです（${qs.length}問中 ${answered}問に回答）。`, "", link].join("\n");
+    }
     const me = (state.from || "").trim();
     return [
       honor(state.to) || "（相手の名前）さん",
