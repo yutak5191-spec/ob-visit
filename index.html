@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OB訪問の質問ノート</title>
+<meta name="claude:search" content="OB・OG訪問の質問と回答を、1つの画面で共有するノート。質問欄の下に回答欄が並び、質問する人と答える人が同じ画面をリンクで受け渡す。答える人は返信したい質問を選んで、質問と回答をセットでLINEに送れる。就活の質問リスト、回答フォーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--sub:light-dark(#5a6268,#9fb0b9);
+--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7fc0dc);--panel:light-dark(#e3ecf0,#1a2830);
+--line:light-dark(#c9d6dc,#2c3d47);--card:light-dark(#fff,#14222a);--ok:#06c755}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 0}
+h1{font-family:"Noto Serif JP",serif;font-size:clamp(26px,5vw,34px);line-height:1.15;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 8px}
+p{margin:0 0 12px}
+.note{font-size:14px;color:var(--sub)}
+label{font-size:14px;color:var(--sub);display:block}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);padding:10px;width:100%;border-radius:4px}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+button,.btn{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 14px;border-radius:4px;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:disabled,.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.line{background:var(--ok);border-color:var(--ok);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.names{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));background:var(--panel);padding:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px}
+.card.done{border-color:var(--slate);box-shadow:inset 4px 0 0 var(--slate)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.lbl{font-size:14px;font-weight:700;color:var(--slate)}
+.head button{min-height:36px;padding:2px 10px;font-size:14px;border-color:var(--line)}
+.qt{font-weight:700;margin-bottom:12px}
+.pick{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--slate)}
+.sent{font-size:14px;color:var(--slate);font-weight:700}
+.share{border-top:1px solid var(--ink);margin-top:24px;padding:16px 0 24px}
+.share pre{white-space:pre-wrap;font:inherit;font-size:14px;background:var(--panel);padding:12px;margin:0 0 10px;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.bar{position:sticky;bottom:0;background:var(--bg);border-top:2px solid var(--ink);padding:10px 16px;z-index:1}
+.bar .row{max-width:760px;margin:0 auto}
+.bar b{font-size:20px;color:var(--red)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:4px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:2}
+.toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>OB訪問の質問ノート</h1>
+  <p class="note" id="lead">質問する人も答える人も、この同じ画面を使います。質問の下の回答欄に答えて、返信したい質問を選ぶと、質問と回答をセットでLINEに送れます。</p>
+
+  <div class="names">
+    <div><label for="to">答える人（OB・OG）の名前</label><input id="to" placeholder="例：田中"></div>
+    <div><label for="from">質問する人の名前</label><input id="from" placeholder="例：山田"></div>
+  </div>
+
+  <div id="cards"></div>
+  <button id="add">＋ 質問を追加</button>
+
+  <section class="share">
+    <h2>この画面を共有する</h2>
+    <p class="note">質問と回答を入れたまま、この画面をリンクにして相手に送ります。質問する人は質問を書いたら、答える人は回答を書いた画面を返したいときに使います。</p>
+    <pre id="shareText"></pre>
+    <div class="row">
+      <a class="btn line" id="shareLine" href="#" target="_blank" rel="noopener">LINEで送る</a>
+      <button id="shareCopy">コピー</button>
+    </div>
+  </section>
+</main>
+
+<div class="bar">
+  <div class="row">
+    <span>選んだ <b id="pkN">0</b> 問の質問と回答を</span>
+    <a class="btn line" id="pkLine" href="#" target="_blank" rel="noopener">LINEで返信</a>
+    <button id="pkCopy">コピー</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="logic.js"></script>
+<script>
+{
+// claude.ai やパソコンのファイルで開いたときに、共有リンクの行き先にする URL（GitHub Pages）
+const DEFAULT_BASE = "https://yutak5191-spec.github.io/ob-visit/";
+// 普通の公開サイト（GitHub Pages など）に置いたときは、そのページの URL を使う
+const BASE = /^https?:$/.test(location.protocol) && !/claude|anthropic/.test(location.hostname)
+  ? location.href.split("#")[0] : DEFAULT_BASE;
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+};
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1600)}
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);toast("コピーしました");return true}
+  catch(e){ // コピーが使えない環境では、選択してコピーする
+    const ta=document.createElement("textarea");ta.value=text;document.body.append(ta);ta.select();
+    let ok=false;try{ok=document.execCommand("copy")}catch(_){}
+    ta.remove();toast(ok?"コピーしました":"コピーできませんでした");return ok;
+  }
+}
+// 短い目印（保存の名前に使う）
+function shortId(str){let h=5381;for(const c of str)h=(h*33+c.codePointAt(0))>>>0;return h.toString(36)}
+
+/* ---------- 画面の中身（状態）を用意する ---------- */
+// リンクから開いたら、そのリンクの中身。同じリンクを前に開いて書きかけがあれば、その続き。
+const fromLink = OB.isStateHash(location.hash) ? OB.decodeHash(location.hash) : null;
+const KEY = fromLink ? "ob-note-" + shortId(JSON.stringify(fromLink.qs.map((q) => q.t))) : "ob-note-mine";
+const saved = store.get(KEY);
+let st = saved || (fromLink ? { ...fromLink, sent: {} } : { to: "", from: "", qs: [{ t: "", a: "" }], sent: {} });
+if (!st.sent) st.sent = {};
+const pick = {}; // 返信に入れる質問（位置 → true/false）。保存しない
+st.qs.forEach((q, i) => { pick[i] = !!q.a.trim() && st.sent[i] !== q.a.trim(); });
+if (OB.isStateHash(location.hash) && !fromLink) toast("リンクが読み取れませんでした");
+const save = () => store.set(KEY, st);
+
+/* ---------- 表示 ---------- */
+function renderCards() {
+  $("cards").innerHTML = st.qs.map((q, i) => `
+    <div class="card" id="c${i}">
+      <div class="head"><label class="lbl" for="q${i}">質問${i + 1}</label>
+        <button class="del" data-i="${i}" aria-label="質問${i + 1}を削除">削除</button></div>
+      <textarea class="qt" id="q${i}" data-i="${i}" rows="2" placeholder="聞きたいことを1問書く">${esc(q.t)}</textarea>
+      <label class="lbl" for="a${i}">回答</label>
+      <textarea class="at" id="a${i}" data-i="${i}" rows="3" placeholder="一言でもOK">${esc(q.a)}</textarea>
+      <div class="row">
+        <label class="pick"><input type="checkbox" class="pk" id="k${i}" data-i="${i}"> 返信に入れる</label>
+        <span class="sent" id="m${i}"></span>
+      </div>
+    </div>`).join("");
+  refresh();
+}
+
+// チェック・返信済みの印・下の返信欄・共有の文を、今の中身に合わせる
+function refresh() {
+  const ans = (i) => (st.qs[i].a || "").trim();
+  st.qs.forEach((q, i) => {
+    const ok = !!q.t.trim() && !!ans(i);
+    const box = $("k" + i);
+    box.disabled = !ok;
+    box.checked = ok && !!pick[i];
+    const sentNow = st.sent[i] !== undefined && st.sent[i] === ans(i);
+    $("m" + i).textContent = sentNow ? "返信済み" : st.sent[i] !== undefined ? "書き直しました（もう一度返信できます）" : "";
+    $("c" + i).classList.toggle("done", sentNow);
+  });
+  const idxs = pickedIdxs();
+  const text = OB.buildSelectedAnswers(st, idxs);
+  $("pkN").textContent = text ? idxs.length : 0;
+  $("pkLine").href = text ? OB.lineShareUrl(text) : "#";
+  $("pkLine").setAttribute("aria-disabled", String(!text));
+  $("pkCopy").disabled = !text;
+  const hasQ = st.qs.some((q) => q.t.trim());
+  const msg = hasQ ? OB.buildShareMessage(st, OB.buildShareLink(BASE, st)) : "";
+  $("shareText").textContent = msg || "質問を書くと、ここに相手へ送る文とリンクができます。";
+  $("shareLine").href = msg ? OB.lineShareUrl(msg) : "#";
+  $("shareLine").setAttribute("aria-disabled", String(!msg));
+  $("shareCopy").disabled = !msg;
+}
+const pickedIdxs = () => st.qs.map((_, i) => i).filter((i) => pick[i] && st.qs[i].t.trim() && st.qs[i].a.trim());
+
+// 返信したら「返信済み」にして、チェックを外す
+function markSent() {
+  for (const i of pickedIdxs()) { st.sent[i] = st.qs[i].a.trim(); pick[i] = false; }
+  save(); refresh();
+}
+
+/* ---------- 操作 ---------- */
+for (const k of ["to", "from"]) {
+  $(k).value = st[k] || "";
+  $(k).addEventListener("input", () => { st[k] = $(k).value; save(); refresh(); });
+}
+$("cards").addEventListener("input", (e) => {
+  const t = e.target, i = +t.dataset.i;
+  if (t.classList.contains("qt")) st.qs[i].t = t.value;
+  else if (t.classList.contains("at")) {
+    st.qs[i].a = t.value;
+    pick[i] = !!t.value.trim() && st.sent[i] !== t.value.trim(); // 回答を書いたら自動で選ぶ
+  } else return;
+  save(); refresh();
+});
+$("cards").addEventListener("change", (e) => {
+  if (e.target.classList.contains("pk")) { pick[+e.target.dataset.i] = e.target.checked; refresh(); }
+});
+$("cards").addEventListener("click", (e) => {
+  const b = e.target.closest(".del"); if (!b) return;
+  const i = +b.dataset.i;
+  if (st.qs[i].t.trim() && b.textContent !== "本当に削除") { b.textContent = "本当に削除"; return; } // 書いてある質問は2回押しで削除
+  // 削除した質問より後ろの「選択」「返信済み」を1つずつ前にずらす
+  st.qs.splice(i, 1);
+  const sent = {}, pk = {};
+  for (const [k, v] of Object.entries(st.sent)) { const n = +k; if (n < i) sent[n] = v; else if (n > i) sent[n - 1] = v; }
+  for (const [k, v] of Object.entries(pick)) { const n = +k; if (n < i) pk[n] = v; else if (n > i) pk[n - 1] = v; delete pick[k]; }
+  Object.assign(pick, pk); st.sent = sent;
+  if (!st.qs.length) st.qs.push({ t: "", a: "" });
+  save(); renderCards();
+});
+$("add").addEventListener("click", () => {
+  st.qs.push({ t: "", a: "" }); save(); renderCards();
+  $("q" + (st.qs.length - 1)).focus();
+});
+$("pkLine").addEventListener("click", (e) => { if (!pickedIdxs().length) { e.preventDefault(); return; } setTimeout(markSent, 300); });
+$("pkCopy").addEventListener("click", async () => {
+  const t = OB.buildSelectedAnswers(st, pickedIdxs());
+  if (t && await copy(t)) markSent();
+});
+$("shareCopy").addEventListener("click", () => copy($("shareText").textContent));
+
+renderCards();
+}
+</script>
+</body>
+</html>
